@@ -205,7 +205,7 @@ ggsave(
     dpi = 300
 )
 
-## Routes to nearest 20 parks
+## Routes to nearest 20 parks ----
 routes_to_parks <- ggplot() +
     sf_map_layer +
     scale_fill_identity() +
@@ -283,7 +283,7 @@ highest_access$label_cat <- factor(highest_access$label,
     ordered = TRUE
 )
 
-## Parks with most people
+## Parks with most people 
 park_access_1 <- ggplot() +
     sf_map_layer +
     scale_fill_identity() +
@@ -389,5 +389,61 @@ ggsave(
     width = 10,
     height = 4,
     scale = 1,
+    dpi = 300
+)
+
+## Routes to farthest parks ----
+routes_to_far_parks <- ggplot() +
+    sf_map_layer +
+    scale_fill_identity() +
+    geom_sf(
+        data = parks_geom,
+        aes(geometry = geometry),
+        color = NA,
+        fill = "forestgreen",
+        alpha = .1
+    ) +
+    geom_sf(
+        data = sf_pops |>
+            arrange(desc(estimate)) |>
+            slice_max(estimate, n = 4) |>
+            st_centroid(),
+        aes(geometry = geometry, size = estimate),
+        alpha = .5,
+        color = "darkblue",
+    ) +
+    geom_sf(
+        data = distances |>
+            filter(park_rank <= 25) |>
+            group_by(park_rank) |>
+            slice_max(pop, n = 4) |>
+            ungroup() |>
+            rename(GEOID = geoid),
+        aes(
+            geometry = geometry,
+            color = route_min_dist
+        ),
+        alpha = .9,
+        linewidth = 1.15
+    ) +
+    facet_wrap(~GEOID) +
+    coord_sf() +
+    scale_x_continuous(NULL, expand = c(0, 0)) +
+    scale_y_continuous(NULL, expand = c(0, 0)) +
+    scale_size_area(guide = FALSE) +
+    scale_color_binned("Walking distance\nin minutes",
+                       breaks = c(0, 5, 10, 15, 20, 30)
+    ) +
+    mk_nytimes(
+        legend.position = "right",
+        panel.grid.major = element_blank(),
+        axis.ticks = element_blank()
+    )
+ggsave(
+    here("plots", "04_park_routes.jpg"),
+    routes_to_parks,
+    width = 10,
+    height = 8,
+    scale = 1.5,
     dpi = 300
 )
